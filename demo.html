@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PerpGuard — liquidation guard for Solana perps</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e6e6e6;max-width:680px;margin:32px auto;padding:0 16px}
+h1{margin-bottom:4px}.sub{color:#9aa4b2;margin-top:0}
+label{display:block;margin:12px 0 4px;color:#c8d0dc}
+input,select{width:100%;padding:8px;background:#151a24;color:#e6e6e6;border:1px solid #333;border-radius:6px;box-sizing:border-box}
+.row{display:flex;gap:12px}.row>div{flex:1}
+.out{margin-top:20px;padding:16px;border-radius:8px;background:#151a24}
+.band{font-size:30px;font-weight:700}.safe{color:#3ddc84}.watch{color:#ffd54d}.high{color:#ff9f43}.critical{color:#ff5252}
+.bar{height:10px;border-radius:5px;background:#232b3a;margin:12px 0;overflow:hidden}
+.bar>div{height:100%;transition:width .3s}
+button{background:#3ddc84;color:#0b0e14;border:0;padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer;margin-top:14px}
+button.alt{background:#232b3a;color:#e6e6e6}
+#log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px;color:#c8d0dc;margin-top:12px}
+.live{font-size:13px;color:#9aa4b2}
+</style></head>
+<body>
+<h1>🛡️ PerpGuard</h1>
+<p class="sub">Watches a Solana perps position's distance to liquidation — tiered alerts, funding-drag horizon, and an auto-delever keeper with a wick guard. Math mirrors <code>perpguard.mjs</code> (34/34 unit tests).</p>
+<p class="live" id="live">Loading live SOL price…</p>
+<div class="row">
+  <div><label>Side</label><select id="side"><option>long</option><option>short</option></select></div>
+  <div><label>Leverage</label><input id="lev" type="number" value="10" step="any" min="1"></div>
+  <div><label>Size (USD notional)</label><input id="size" type="number" value="1000" step="any"></div>
+</div>
+<div class="row">
+  <div><label>Entry price</label><input id="entry" type="number" value="70" step="any"></div>
+  <div><label>Mark price</label><input id="mark" type="number" value="65.7" step="any"></div>
+</div>
+<label><input id="auto" type="checkbox" checked style="width:auto"> Auto-delever keeper (wick guard: 3 confirming ticks, instant below 0.5% distance)</label>
+<div class="out">
+  <div class="band" id="band">—</div>
+  <div class="bar"><div id="barfill"></div></div>
+  <div id="detail"></div>
+  <div id="plan"></div>
+</div>
+<button id="replay">▶ Replay a liquidation slide</button>
+<button class="alt" id="uselive">Use live SOL as mark</button>
+<div id="log"></div>
+<script>
+const $=id=>document.getElementById(id);
+const MM=0.005;
+function liq(side,entry,lev){return side==="long"?entry*(1-1/lev+MM):entry*(1+1/lev-MM);}
+function dist(side,mark,L){return side==="long"?(mark-L)/mark*100:(L-mark)/mark*100;}
+function bandOf(d){return d<=2?"critical":d<=5?"high":d<=10?"watch":"safe";}
+function health(side,entry,mark,lev,size){const move=side==="long"?mark/entry-1:1-mark/entry;const pnl=size*move;const margin=size/lev;return{pnl,equity:margin+pnl};}
+function delever(side,entry,mark,lev,size,target=8){
+  const L=liq(side,entry,lev),d=dist(side,mark,L);if(d>=target)return null;
+  const t=target/100,liqT=side==="long"?mark*(1-t):mark*(1+t);
+  const invL=side==="long"?1+MM-liqT/entry:liqT/entry-1+MM;if(!(invL>0))return{closeFraction:1,newLeverage:0};
+  const newLev=1/invL,{equity}=health(side,entry,mark,lev,size);
+  const cur=size*(mark/entry),nw=Math.max(0,equity*newLev);
+  return{closeFraction:Math.min(1,Math.max(0,1-nw/cur)),newLeverage:newLev};
+}
+let livePrice=null;
+function calc(){
+  const side=$("side").value,entry=+$("entry").value,mark=+$("mark").value,lev=+$("lev").value,size=+$("size").value,auto=$("auto").checked;
+  if(!(entry>0&&mark>0&&lev>0&&size>0))return;
+  const L=liq(side,entry,lev),d=dist(side,mark,L),band=bandOf(d);
+  const {pnl,equity}=health(side,entry,mark,lev,size);
+  const b=$("band");b.textContent=band.toUpperCase();b.className="band "+band;
+  const fill=$("barfill");fill.style.width=Math.max(0,Math.min(100,d*5))+"%";
+  fill.style.background=band==="safe"?"#3ddc84":band==="watch"?"#ffd54d":band==="high"?"#ff9f43":"#ff5252";
+  $("detail").textContent=`Liquidation price $${L.toFixed(2)} · distance ${d.toFixed(2)}% · PnL $${pnl.toFixed(2)} · equity $${equity.toFixed(2)}`;
+  const plan=auto?delever(side,entry,mark,lev,size):null;
+  $("plan").textContent=plan?`Keeper would close ${(plan.closeFraction*100).toFixed(1)}% of the position → effective leverage ${plan.newLeverage.toFixed(2)}x, restoring 8% distance.`:(band==="critical"?"Keeper: ALERT-CRITICAL (auto-delever off)":"Keeper: monitoring");
+}
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("input",calc));
+async function loadLive(){
+  try{
+    const r=await fetch("https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112");
+    const j=await r.json();const d=j["So11111111111111111111111111111111111111112"];
+    livePrice=d.usdPrice;
+    $("live").textContent=`Live SOL $${livePrice.toFixed(2)} (${d.priceChange24h.toFixed(2)}% 24h) via Jupiter — the default 10x long entered at $70 is being marked against this price.`;
+  }catch(e){$("live").textContent="Live price unavailable in this browser session — demo values below still work.";}
+}
+$("uselive").onclick=()=>{if(livePrice){$("mark").value=livePrice.toFixed(2);calc();}};
+$("replay").onclick=()=>{
+  const side=$("side").value,entry=+$("entry").value,lev=+$("lev").value,size=+$("size").value,auto=$("auto").checked;
+  const L=liq(side,entry,lev);const log=$("log");log.textContent="";
+  let critTicks=0,prevBand="safe";
+  const steps=side==="long"?[1,0.985,0.965,0.945,0.93,0.918,0.91,0.905,0.92,0.94]:[1,1.015,1.035,1.055,1.07,1.082,1.09,1.095,1.08,1.06];
+  steps.forEach((m,i)=>{
+    setTimeout(()=>{
+      const mark=entry*m;$("mark").value=mark.toFixed(2);calc();
+      const d=dist(side,mark,L),band=bandOf(d);
+      critTicks=band==="critical"?critTicks+1:0;
+      let act="none";
+      if(band==="critical"&&auto&&(critTicks>=3||d<0.5)){const p=delever(side,entry,mark,lev,size);act=p?`DELEVER close ${(p.closeFraction*100).toFixed(1)}% → ${p.newLeverage.toFixed(2)}x`:"DELEVER";}
+      else if(band!==prevBand&&band!=="safe")act="alert-"+band;
+      log.textContent+=`t${i+1}  mark $${mark.toFixed(2)}  dist ${d.toFixed(2)}%  ${band.padEnd(9)} ${act}\n`;
+      prevBand=band;
+    },i*650);
+  });
+};
+loadLive();calc();
+</script></body></html>

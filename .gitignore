@@ -1,0 +1,4 @@
+node_modules/
+devnet-keypair.json
+*.log
+.DS_Store

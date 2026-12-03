@@ -1,0 +1,40 @@
+PerpGuard keeper — long SOL 10x $1000 @ entry $70.00 (auto-delever ON)
+mark source: onchain (Pyth SOL/USD via Jupiter Perps custody oracle, Helius RPC) · first mark $65.1227
+time(UTC)  mark      liq      dist    band      PnL       action
+10:00:25     65.12     63.35    2.72%  high        -69.68  alert-high
+10:00:37     65.12     63.35    2.72%  high        -69.68  none
+10:00:48     65.20     63.35    2.84%  high        -68.54  none
+10:00:58     65.20     63.35    2.84%  high        -68.54  none
+10:01:08     65.20     63.35    2.84%  high        -68.54  none
+10:01:19     65.09     63.35    2.68%  high        -70.11  none
+  ↳ cross-check: jupiter $65.0085 vs on-chain $65.0924 (Δ 0.129%) · oracle slot 476929895, published 2026-12-03T10:01:02.000Z
+10:01:30     65.09     63.35    2.68%  high        -70.11  alert-high
+10:01:41     65.18     63.35    2.81%  high        -68.87  none
+10:01:51     65.18     63.35    2.81%  high        -68.87  none
+10:02:02     65.18     63.35    2.81%  high        -68.87  none
+10:02:12     65.18     63.35    2.81%  high        -68.87  none
+10:02:23     65.18     63.35    2.81%  high        -68.87  none
+  ↳ cross-check: jupiter $65.3414 vs on-chain $65.1792 (Δ -0.248%) · oracle slot 476930196, published 2026-12-03T10:01:35.000Z
+10:02:34     65.50     63.35    3.29%  high        -64.22  alert-high
+10:02:44     65.50     63.35    3.29%  high        -64.22  none
+10:03:00     65.50     63.35    3.29%  high        -64.22  none
+10:03:11     65.50     63.35    3.29%  high        -64.22  none
+10:03:21     65.50     63.35    3.28%  high        -64.33  none
+10:03:32     65.56     63.35    3.37%  high        -63.48  none
+  ↳ cross-check: jupiter $65.5314 vs on-chain $65.5567 (Δ 0.039%) · oracle slot 476930521, published 2026-12-03T10:03:25.000Z
+10:03:43     65.56     63.35    3.37%  high        -63.48  alert-high
+10:03:54     65.56     63.35    3.37%  high        -63.48  none
+10:04:05     65.66     63.35    3.52%  high        -61.97  none
+10:04:15     65.74     63.35    3.63%  high        -60.89  none
+10:04:26     65.74     63.35    3.63%  high        -60.89  none
+10:04:36     65.74     63.35    3.63%  high        -60.89  none
+  ↳ cross-check: jupiter $65.7687 vs on-chain $65.7377 (Δ -0.047%) · oracle slot 476930814, published 2026-12-03T10:03:56.000Z
+10:04:48     65.74     63.35    3.63%  high        -60.89  alert-high
+10:04:58     65.70     63.35    3.57%  high        -61.49  none
+10:05:09     65.70     63.35    3.57%  high        -61.49  none
+10:05:19     65.70     63.35    3.57%  high        -61.49  none
+10:05:30     65.70     63.35    3.57%  high        -61.49  none
+10:05:40     65.66     63.35    3.51%  high        -62.05  none
+  ↳ cross-check: jupiter $65.5183 vs on-chain $65.6564 (Δ 0.211%) · oracle slot 476931112, published 2026-12-03T10:05:29.000Z
+done: 30 ticks, structured log in keeper-log.jsonl
+EXIT:0

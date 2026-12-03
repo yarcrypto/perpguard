@@ -1,0 +1,20 @@
+PerpGuard keeper — long SOL 10x $1000 @ entry $71.50 (auto-delever ON)
+mark source: onchain (Pyth SOL/USD via Jupiter Perps custody oracle, Helius RPC) · first mark $65.6979
+time(UTC)  mark      liq      dist    band      PnL       action
+10:06:12     65.70     64.71    1.51%  critical    -81.15  alert-critical
+10:06:22     65.70     64.71    1.51%  critical    -81.15  none
+10:06:38     65.70     64.71    1.51%  critical    -81.15  delever-now
+  ↳ SIMULATED DELEVER: close 87.1% ($800.78) → effective leverage 6.26x, target distance 8%
+10:06:48     65.71     60.44    8.02%  watch       -10.41  none  BAND critical -> watch
+10:06:59     65.71     60.44    8.02%  watch       -10.41  none
+10:07:09     65.71     60.44    8.02%  watch       -10.41  none
+  ↳ cross-check: jupiter $65.6735 vs on-chain $65.7096 (Δ 0.055%) · oracle slot 476931534, published 2026-12-03T10:06:41.000Z
+10:07:21     65.71     60.44    8.02%  watch       -10.41  none
+10:07:31     65.71     60.44    8.02%  watch       -10.41  none
+10:07:42     65.67     60.44    7.96%  watch       -10.48  none
+10:07:52     65.67     60.44    7.96%  watch       -10.48  none
+10:08:03     65.67     60.44    7.96%  watch       -10.48  none
+10:08:13     65.60     60.44    7.87%  watch       -10.60  none
+  ↳ cross-check: jupiter $65.6151 vs on-chain $65.6031 (Δ -0.018%) · oracle slot 476931832, published 2026-12-03T10:07:49.000Z
+done: 12 ticks, structured log in keeper-log.jsonl
+EXIT:0
